@@ -125,7 +125,7 @@ requires-dist = [
     { name = "msgpack" },
     { name = "numpy" },
     { name = "pandas", specifier = ">=3.0.6,<4.0.0" },
-    { name = "psycopg2-binary", specifier = ">=2.9.12" },
+    { name = "psycopg2-binary" },
     { name = "pymemcache", specifier = ">=4.0.0" },
     { name = "timezonefinder" },
 ]

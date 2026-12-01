@@ -14,6 +14,7 @@ from basiclive.auth.ldap.conf import settings
 USER_ATTRIBUTES = [
     'cn', 'uid', 'uidNumber', 'gidNumber',
     'homeDirectory', 'loginShell', 'description',
+    'mail', 'givenName', 'sn',
     'gecos', 'objectclass'
 ]
 PAGE_SIZE = 1000
@@ -191,6 +192,29 @@ class Directory(object):
             user_success = connection.add(user_dn, user_object_classes, user_record)
 
         del info['password']  # remove password from dictionary before returning
+        return info
+
+    def fix_user(self, u, info):
+        """
+        Fix a user entry
+        :param u: user entry to fix
+        :param info: dictionary or ldif  new user information
+        :return: dictionary of new user information
+        """
+        user_dn = f"uid={info['uid'].value},{self._user_table()},{self._base_dn()}"
+        object_classes = ['top', 'person', 'organizationalPerson', 'inetOrgPerson', 'account', 'posixAccount', 'shadowAccount']
+        if not u or not u.email:
+            email = f'{info["uid"].value}@example.com'
+        else:
+            email = u.email
+        user_record = {
+            'objectClass': [(ldap3.MODIFY_REPLACE, object_classes)],
+            'cn': [(ldap3.MODIFY_REPLACE, [info['gecos'].value])],
+            'sn': [(ldap3.MODIFY_REPLACE, [info['gecos'].value.split()[-1]])],
+            'mail': [(ldap3.MODIFY_REPLACE, [email])],
+        }
+        with Connection(self.server, user=self.admin_user, password=self.admin_secret, auto_bind=True) as connection:
+            connection.modify(user_dn, user_record)
         return info
 
     def add_group_member(self, group, user):
