@@ -58,3 +58,37 @@ class AclConfTests(SimpleTestCase):
         with override_settings(BASICLIVE_SCHEDULE={"HOURS_PER_SHIFT": 12}):
             self.assertEqual(acl_get_hours_per_shift(), 12)
         self.assertEqual(acl_get_hours_per_shift(), 8)
+
+    def test_configure_prepends_middleware_and_registers_reportcraft_app(self):
+        raw = {
+            "MIDDLEWARE": ["django.middleware.security.SecurityMiddleware"],
+        }
+        acl_settings.configure(raw)
+
+        self.assertEqual(
+            raw["MIDDLEWARE"],
+            [
+                "basiclive.core.acl.middleware.TrustedAccessMiddleware",
+                "django.middleware.security.SecurityMiddleware",
+            ],
+        )
+        self.assertEqual(raw["REPORTCRAFT_APPS"], ["acl"])
+
+    def test_configure_preserves_existing_middleware_and_reportcraft_order(self):
+        raw = {
+            "MIDDLEWARE": [
+                "django.middleware.security.SecurityMiddleware",
+                "basiclive.core.acl.middleware.TrustedAccessMiddleware",
+            ],
+            "REPORTCRAFT_APPS": ["lims", "acl"],
+        }
+        acl_settings.configure(raw)
+
+        self.assertEqual(
+            raw["MIDDLEWARE"],
+            [
+                "django.middleware.security.SecurityMiddleware",
+                "basiclive.core.acl.middleware.TrustedAccessMiddleware",
+            ],
+        )
+        self.assertEqual(raw["REPORTCRAFT_APPS"], ["lims", "acl"])

@@ -50,6 +50,15 @@ class ScheduleConfTests(SimpleTestCase):
 
         self.assertEqual(get_hours_per_shift(), 8)
 
+    def test_configure_registers_reportcraft_app(self):
+        raw = {}
+        schedule_settings.configure(raw)
+        self.assertEqual(raw["REPORTCRAFT_APPS"], ["schedule"])
+
+        raw_existing = {"REPORTCRAFT_APPS": ["lims", "schedule"]}
+        schedule_settings.configure(raw_existing)
+        self.assertEqual(raw_existing["REPORTCRAFT_APPS"], ["lims", "schedule"])
+
 
 if __name__ == "__main__":
     unittest.main()

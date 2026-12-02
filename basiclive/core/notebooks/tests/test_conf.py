@@ -52,6 +52,15 @@ class NotebooksConfTests(SimpleTestCase):
         self.assertEqual(app_config.name, "basiclive.core.notebooks")
         self.assertEqual(app_config.verbose_name, "Electronic Notebooks")
 
+    def test_configure_registers_reportcraft_app(self):
+        raw = {}
+        notebook_settings.configure(raw)
+        self.assertEqual(raw["REPORTCRAFT_APPS"], ["notebooks"])
+
+        raw_existing = {"REPORTCRAFT_APPS": ["lims", "notebooks"]}
+        notebook_settings.configure(raw_existing)
+        self.assertEqual(raw_existing["REPORTCRAFT_APPS"], ["lims", "notebooks"])
+
 
 if __name__ == "__main__":
     unittest.main()

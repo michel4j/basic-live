@@ -46,5 +46,112 @@ class CasConfTests(SimpleTestCase):
         self.assertEqual(cas_settings.SERVER_URL, "https://cas-test.clsi.ca/")
 
 
+class CasConfigureTests(SimpleTestCase):
+    def test_configure_defaults_and_model_backend_seeding(self):
+        self.assertEqual(cas_settings.aliases, ("BASICLIVE_AUTH_CAS",))
+
+        gs = {
+            "MIDDLEWARE": [
+                "django.middleware.security.SecurityMiddleware",
+                "django.contrib.auth.middleware.AuthenticationMiddleware",
+                "django.contrib.messages.middleware.MessageMiddleware",
+            ],
+        }
+        cas_settings.configure(gs)
+
+        self.assertEqual(gs["INSTALLED_APPS"], ["django_cas_ng"])
+        self.assertEqual(
+            gs["MIDDLEWARE"],
+            [
+                "django.middleware.security.SecurityMiddleware",
+                "django.contrib.auth.middleware.AuthenticationMiddleware",
+                "django_cas_ng.middleware.CASMiddleware",
+                "django.contrib.messages.middleware.MessageMiddleware",
+            ],
+        )
+        self.assertEqual(
+            gs["AUTHENTICATION_BACKENDS"],
+            [
+                "django.contrib.auth.backends.ModelBackend",
+                "django_cas_ng.backends.CASBackend",
+            ],
+        )
+        self.assertEqual(gs["CAS_SERVER_URL"], "https://cas-test.clsi.ca/")
+        self.assertEqual(gs["CAS_SERVICE_DESCRIPTION"], "LIVE")
+        self.assertIs(gs["CAS_LOGOUT_COMPLETELY"], True)
+        self.assertIs(gs["CAS_CREATE_USER"], True)
+        self.assertEqual(gs["CAS_REDIRECT_URL"], "login")
+        self.assertEqual(gs["CAS_LOGIN_URL_NAME"], "login")
+        self.assertEqual(gs["CAS_LOGOUT_URL_NAME"], "logout")
+
+    def test_configure_middleware_fallback_when_auth_middleware_absent(self):
+        gs = {
+            "MIDDLEWARE": ["django.middleware.security.SecurityMiddleware"],
+        }
+        cas_settings.configure(gs)
+
+        self.assertEqual(
+            gs["MIDDLEWARE"],
+            [
+                "django.middleware.security.SecurityMiddleware",
+                "django_cas_ng.middleware.CASMiddleware",
+            ],
+        )
+
+    def test_configure_via_basiclive_cas_and_alias(self):
+        gs_primary = {
+            "BASICLIVE_CAS": {
+                "SERVER_URL": "https://cas.facility.ca/",
+                "CREATE_USER": False,
+                "SERVICE_DESCRIPTION": "FacilityLIVE",
+            }
+        }
+        cas_settings.configure(gs_primary)
+        self.assertEqual(gs_primary["CAS_SERVER_URL"], "https://cas.facility.ca/")
+        self.assertIs(gs_primary["CAS_CREATE_USER"], False)
+        self.assertEqual(gs_primary["CAS_SERVICE_DESCRIPTION"], "FacilityLIVE")
+
+        gs_alias = {
+            "BASICLIVE_AUTH_CAS": {
+                "SERVER_URL": "https://alias-cas.facility.ca/",
+                "REDIRECT_URL": "dashboard",
+            }
+        }
+        cas_settings.configure(gs_alias)
+        self.assertEqual(gs_alias["CAS_SERVER_URL"], "https://alias-cas.facility.ca/")
+        self.assertEqual(gs_alias["CAS_REDIRECT_URL"], "dashboard")
+
+    def test_configure_explicit_top_level_overrides_win(self):
+        gs = {
+            "INSTALLED_APPS": ["django.contrib.auth"],
+            "AUTHENTICATION_BACKENDS": ["custom.Backend"],
+            "MIDDLEWARE": [
+                "django_cas_ng.middleware.CASMiddleware",
+                "django.contrib.auth.middleware.AuthenticationMiddleware",
+            ],
+            "CAS_SERVER_URL": "https://direct.cas.org/",
+            "CAS_CREATE_USER": False,
+            "CAS_LOGOUT_COMPLETELY": False,
+        }
+        cas_settings.configure(gs)
+
+        self.assertEqual(gs["INSTALLED_APPS"], ["django.contrib.auth", "django_cas_ng"])
+        self.assertEqual(
+            gs["AUTHENTICATION_BACKENDS"],
+            ["custom.Backend", "django_cas_ng.backends.CASBackend"],
+        )
+        # Existing middleware position preserved
+        self.assertEqual(
+            gs["MIDDLEWARE"],
+            [
+                "django_cas_ng.middleware.CASMiddleware",
+                "django.contrib.auth.middleware.AuthenticationMiddleware",
+            ],
+        )
+        self.assertEqual(gs["CAS_SERVER_URL"], "https://direct.cas.org/")
+        self.assertIs(gs["CAS_CREATE_USER"], False)
+        self.assertIs(gs["CAS_LOGOUT_COMPLETELY"], False)
+
+
 if __name__ == "__main__":
     unittest.main()
