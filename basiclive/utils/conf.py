@@ -1,8 +1,10 @@
 import copy
 from collections.abc import Iterable, Mapping, Sequence
+from pathlib import Path
 from typing import Any, Self
 
 from django.conf import settings as django_settings
+from django.utils.csp import CSP
 
 
 class AppSettings:
@@ -279,6 +281,115 @@ class AppSettings:
         return f"<{self.__class__.__name__} namespace={self._namespace!r}>"
 
 
+BASE_APPS: tuple[str, ...] = (
+    "crispy_forms",
+    "crispy_bootstrap5",
+    "crisp_modals",
+    "itemlist",
+    "reportcraft",
+    "basiclive.core.lims",
+    "basiclive.core.api",
+)
+
+REPORTCRAFT_FUNCTIONS: list[str] = [
+    "basiclive.utils.functions.String",
+    "basiclive.utils.functions.JoinArray",
+    "basiclive.utils.functions.ArrayLength",
+    "reportcraft.functions.postgres.Join",
+    "django.contrib.postgres.aggregates.ArrayAgg",
+    "django.contrib.postgres.aggregates.JSONBAgg",
+    "basiclive.utils.functions.ArrayItems",
+    "basiclive.utils.functions.JSONAvg",
+    "basiclive.utils.functions.AgeYears",
+    "basiclive.utils.functions.AgeMonths",
+    "basiclive.utils.functions.YearMonth",
+    "basiclive.utils.functions.Quarter",
+    "basiclive.utils.functions.RootValue",
+    "basiclive.utils.functions.SubMin",
+    "basiclive.utils.functions.SubMax",
+    "basiclive.utils.functions.SubCount",
+    "basiclive.utils.functions.SubAvg",
+    "basiclive.utils.functions.SubSum",
+    "basiclive.utils.functions.Shifts",
+    "basiclive.utils.functions.BoolMap",
+    "basiclive.utils.functions.TruncateWords",
+]
+
+REPORTCRAFT_MIXINS: dict[str, list[str]] = {
+    "VIEW": ["basiclive.utils.mixins.StaffRequiredMixin"],
+    "EDIT": ["basiclive.utils.mixins.AdminRequiredMixin"],
+}
+
+SECURE_CSP: dict[str, list[Any]] = {
+    "default-src": [
+        CSP.SELF,
+        "https://cdn.jsdelivr.net",
+        "https://cdnjs.cloudflare.com",
+    ],
+    "img-src": [
+        "data:",
+        CSP.SELF,
+        "https://cdn.rcsb.org",
+    ],
+    "style-src": [
+        CSP.SELF,
+        CSP.UNSAFE_INLINE,
+        "https://fonts.googleapis.com",
+        "https://cdn.jsdelivr.net",
+        "https://cdnjs.cloudflare.com",
+    ],
+    "font-src": [
+        CSP.SELF,
+        "https://fonts.gstatic.com",
+    ],
+    "script-src": [
+        CSP.UNSAFE_INLINE,
+        CSP.UNSAFE_EVAL,
+        CSP.SELF,
+        "https://cdn.jsdelivr.net",
+        "https://cdnjs.cloudflare.com",
+    ],
+    "frame-src": [
+        CSP.NONE,
+    ],
+}
+
+
+class UtilsSettings(AppSettings):
+    """Framework-level BasicLIVE settings and Phase 2 base registration."""
+
+    def update_settings(self, global_settings: dict[str, Any]) -> None:
+        auth_apps = [
+            provider if "." in provider else f"basiclive.auth.{provider}"
+            for provider in global_settings.get("BASICLIVE_AUTH_PROVIDERS") or ()
+        ]
+        self.update_list(global_settings, "INSTALLED_APPS", [*BASE_APPS, *auth_apps])
+
+        defaults: dict[str, Any] = {
+            "CRISPY_ALLOWED_TEMPLATE_PACKS": "bootstrap5",
+            "CRISPY_TEMPLATE_PACK": "bootstrap5",
+        }
+        base_dir = global_settings.get("BASE_DIR")
+        if base_dir is not None:
+            base_path = Path(base_dir)
+            defaults["STATIC_ROOT"] = base_path / "static"
+            defaults["MEDIA_ROOT"] = base_path / "local" / "media"
+        self.set_defaults(global_settings, defaults)
+
+        project_dir = global_settings.get("PROJECT_DIR")
+        if project_dir is not None:
+            project_statics = Path(project_dir) / "static"
+            self.update_list(
+                global_settings,
+                "STATICFILES_DIRS",
+                [project_statics, project_statics / "assets"],
+            )
+
+        self.merge_dict(global_settings, "SECURE_CSP", SECURE_CSP)
+        self.merge_dict(global_settings, "REPORTCRAFT_MIXINS", REPORTCRAFT_MIXINS)
+        self.update_list(global_settings, "REPORTCRAFT_FUNCTIONS", REPORTCRAFT_FUNCTIONS)
+
+
 DEFAULTS: dict[str, Any] = {
     "TRUSTED_PROXIES": 2,
     "PDF_TEMP_PREFIX": "render_pdf-",
@@ -286,4 +397,4 @@ DEFAULTS: dict[str, Any] = {
     "PDF_CACHE_TIMEOUT": 30,
 }
 
-settings = AppSettings("UTILS", DEFAULTS)
+settings = UtilsSettings("UTILS", DEFAULTS)
