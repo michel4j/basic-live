@@ -109,6 +109,15 @@ class PublicationsConfTests(SimpleTestCase):
         self.assertEqual(context["pdb_url"], "https://www.rcsb.org/structure/4HHB")
         self.assertEqual(context["image_url"], "https://cdn.rcsb.org/images/structures/4hhb_assembly-1.jpeg")
 
+    def test_configure_registers_reportcraft_app(self):
+        raw = {}
+        pub_settings.configure(raw)
+        self.assertEqual(raw["REPORTCRAFT_APPS"], ["publications"])
+
+        raw_existing = {"REPORTCRAFT_APPS": ["lims", "publications"]}
+        pub_settings.configure(raw_existing)
+        self.assertEqual(raw_existing["REPORTCRAFT_APPS"], ["lims", "publications"])
+
 
 if __name__ == "__main__":
     unittest.main()

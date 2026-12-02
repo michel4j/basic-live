@@ -1,4 +1,5 @@
 from typing import Any
+
 from basiclive.utils.conf import AppSettings
 
 DEFAULTS: dict[str, Any] = {
@@ -6,4 +7,10 @@ DEFAULTS: dict[str, Any] = {
     "MAX_ENTRY_SIZE": 25 * 1024 * 1024,  # 25 MB
 }
 
-settings = AppSettings("NOTEBOOKS", DEFAULTS)
+
+class NotebooksSettings(AppSettings):
+    def update_settings(self, global_settings: dict[str, Any]) -> None:
+        self.update_list(global_settings, "REPORTCRAFT_APPS", ["notebooks"])
+
+
+settings = NotebooksSettings("NOTEBOOKS", DEFAULTS)

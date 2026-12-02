@@ -1,4 +1,5 @@
 import copy
+from datetime import timedelta
 import importlib
 from pathlib import Path
 import sys
@@ -78,8 +79,13 @@ class ConfigureTests(SimpleTestCase):
         self.assertEqual(settings["REPORTCRAFT_MIXINS"], REPORTCRAFT_MIXINS)
         self.assertEqual(settings["REPORTCRAFT_FUNCTIONS"], REPORTCRAFT_FUNCTIONS)
 
-        # Transitional core defaults remain active until #192
+        # Core apps configured via Phase 3 discovery
         self.assertEqual(settings["AUTH_USER_MODEL"], "lims.User")
+        self.assertEqual(
+            settings["BASICLIVE_ICON_BACKEND"],
+            "basiclive.core.lims.icons.ThemifyBackend",
+        )
+        self.assertIn("rest_framework", settings["INSTALLED_APPS"])
         self.assertEqual(
             settings["MIDDLEWARE"][0],
             "basiclive.core.acl.middleware.TrustedAccessMiddleware",
@@ -90,6 +96,10 @@ class ConfigureTests(SimpleTestCase):
                 "basiclive.core.api.middleware.APIAuthenticationMiddleware",
                 "basiclive.core.lims.middleware.ProjectContextMiddleware",
             ],
+        )
+        self.assertEqual(
+            settings["REPORTCRAFT_APPS"],
+            ["lims", "acl", "crm", "schedule", "notebooks", "publications"],
         )
 
     def test_three_phase_lifecycle_local_settings_beats_settings_and_visible_to_app_hooks(self):
@@ -414,6 +424,71 @@ class ConfigureTests(SimpleTestCase):
         self.assertNotIn("basiclive.core.schedule", settings["INSTALLED_APPS"])
         self.assertIn("basiclive.core.notebooks", settings["INSTALLED_APPS"])
         self.assertIn("basiclive.core.publications", settings["INSTALLED_APPS"])
+        self.assertNotIn("crm", settings["REPORTCRAFT_APPS"])
+        self.assertNotIn("schedule", settings["REPORTCRAFT_APPS"])
+        self.assertIn("notebooks", settings["REPORTCRAFT_APPS"])
+        self.assertIn("publications", settings["REPORTCRAFT_APPS"])
+
+    def test_configure_disabling_use_acl_omits_app_middleware_and_reportcraft(self):
+        settings = self._get_base_settings()
+        settings["BASICLIVE_LIMS"]["USE_ACL"] = False
+        with patch.dict(sys.modules, {"local.settings": None}):
+            configure(settings)
+
+        self.assertNotIn("basiclive.core.acl", settings["INSTALLED_APPS"])
+        self.assertNotIn(
+            "basiclive.core.acl.middleware.TrustedAccessMiddleware",
+            settings["MIDDLEWARE"],
+        )
+        self.assertNotIn("acl", settings["REPORTCRAFT_APPS"])
+        self.assertIn("lims", settings["REPORTCRAFT_APPS"])
+
+    def test_configure_disabling_each_optional_app_omits_app_and_reportcraft(self):
+        cases = [
+            ("USE_CRM", "basiclive.core.crm", "crm"),
+            ("USE_SCHEDULE", "basiclive.core.schedule", "schedule"),
+            ("USE_NOTEBOOKS", "basiclive.core.notebooks", "notebooks"),
+            ("USE_PUBLICATIONS", "basiclive.core.publications", "publications"),
+        ]
+        for toggle, app_path, label in cases:
+            with self.subTest(toggle=toggle):
+                settings = self._get_base_settings()
+                settings["BASICLIVE_LIMS"][toggle] = False
+                with patch.dict(sys.modules, {"local.settings": None}):
+                    configure(settings)
+
+                self.assertNotIn(app_path, settings["INSTALLED_APPS"])
+                self.assertNotIn(label, settings["REPORTCRAFT_APPS"])
+
+    def test_configure_middleware_ordering_end_to_end(self):
+        settings = self._get_base_settings()
+        with patch.dict(sys.modules, {"local.settings": None}):
+            configure(settings)
+
+        middleware = settings["MIDDLEWARE"]
+        self.assertEqual(
+            middleware[0],
+            "basiclive.core.acl.middleware.TrustedAccessMiddleware",
+        )
+        api_idx = middleware.index("basiclive.core.api.middleware.APIAuthenticationMiddleware")
+        project_idx = middleware.index("basiclive.core.lims.middleware.ProjectContextMiddleware")
+        self.assertLess(api_idx, project_idx)
+
+    def test_configure_basiclive_api_jwt_settings_and_overrides(self):
+        settings = self._get_base_settings()
+        settings["BASICLIVE_API"] = {
+            "AUTH_HEADER_NAME": "HTTP_X_CUSTOM_TOKEN",
+            "ACCESS_TOKEN_LIFETIME": timedelta(hours=2),
+        }
+        settings["SIMPLE_JWT"] = {
+            "REFRESH_TOKEN_LIFETIME": timedelta(days=14),
+        }
+        with patch.dict(sys.modules, {"local.settings": None}):
+            configure(settings)
+
+        self.assertEqual(settings["SIMPLE_JWT"]["AUTH_HEADER_NAME"], "HTTP_X_CUSTOM_TOKEN")
+        self.assertEqual(settings["SIMPLE_JWT"]["ACCESS_TOKEN_LIFETIME"], timedelta(hours=2))
+        self.assertEqual(settings["SIMPLE_JWT"]["REFRESH_TOKEN_LIFETIME"], timedelta(days=14))
 
     def test_configure_tolerates_missing_basiclive_lims(self):
         settings = self._get_base_settings()

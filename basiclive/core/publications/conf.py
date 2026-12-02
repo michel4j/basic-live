@@ -37,4 +37,9 @@ DEFAULTS: dict[str, Any] = {
     "YEAR_FILTER_START": 2005,
 }
 
-settings = AppSettings("PUBLICATIONS", DEFAULTS)
+class PublicationsSettings(AppSettings):
+    def update_settings(self, global_settings: dict[str, Any]) -> None:
+        self.update_list(global_settings, "REPORTCRAFT_APPS", ["publications"])
+
+
+settings = PublicationsSettings("PUBLICATIONS", DEFAULTS)

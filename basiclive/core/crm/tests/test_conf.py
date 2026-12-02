@@ -19,6 +19,15 @@ class CrmConfTests(SimpleTestCase):
 
         self.assertIs(lims_settings.USE_SCHEDULE, True)
 
+    def test_configure_registers_reportcraft_app(self):
+        raw = {}
+        crm_settings.configure(raw)
+        self.assertEqual(raw["REPORTCRAFT_APPS"], ["crm"])
+
+        raw_existing = {"REPORTCRAFT_APPS": ["lims", "crm"]}
+        crm_settings.configure(raw_existing)
+        self.assertEqual(raw_existing["REPORTCRAFT_APPS"], ["lims", "crm"])
+
 
 if __name__ == "__main__":
     unittest.main()
