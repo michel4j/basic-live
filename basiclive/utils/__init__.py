@@ -1,4 +1,3 @@
-from datetime import timedelta
 import importlib
 import importlib.util
 import sys
@@ -46,73 +45,6 @@ def _resolve_app_module(entry: str) -> str | None:
     return module_path.rpartition(".")[0] or module_path
 
 
-# Transitional until #192: keep core defaults working while
-# individual core apps migrate their wiring into AppSettings.update_settings().
-def _apply_transitional_defaults(settings: dict[str, Any]) -> None:
-    # Transitional until #192 (basiclive.core.{lims,api,acl,crm,schedule,notebooks,publications})
-    AppSettings.set_defaults(
-        settings,
-        {
-            "AUTH_USER_MODEL": "lims.User",
-            "BASICLIVE_ICON_BACKEND": "basiclive.core.lims.icons.ThemifyBackend",
-        },
-    )
-    AppSettings.merge_dict(
-        settings,
-        "REST_FRAMEWORK",
-        {
-            "DEFAULT_AUTHENTICATION_CLASSES": (
-                "rest_framework_simplejwt.authentication.JWTAuthentication",
-            ),
-        },
-    )
-    AppSettings.merge_dict(
-        settings,
-        "SIMPLE_JWT",
-        {
-            # "X-Access-Token" works better as it's not removed by earlier middleware in the client request
-            "AUTH_HEADER_NAME": "HTTP_X_ACCESS_TOKEN",
-            "ACCESS_TOKEN_LIFETIME": timedelta(days=7),
-            "REFRESH_TOKEN_LIFETIME": timedelta(days=365),
-        },
-    )
-
-    lims_config = settings.get("BASICLIVE_LIMS")
-    if not isinstance(lims_config, dict):
-        lims_config = {}
-    optional_apps = {
-        "USE_ACL": "basiclive.core.acl",
-        "USE_CRM": "basiclive.core.crm",
-        "USE_SCHEDULE": "basiclive.core.schedule",
-        "USE_NOTEBOOKS": "basiclive.core.notebooks",
-        "USE_PUBLICATIONS": "basiclive.core.publications",
-    }
-    extra_apps = ["rest_framework"] + [
-        app_name for toggle, app_name in optional_apps.items() if lims_config.get(toggle, True)
-    ]
-    AppSettings.update_list(settings, "INSTALLED_APPS", extra_apps)
-
-    installed = settings.get("INSTALLED_APPS", ())
-    if "basiclive.core.acl" in installed:
-        AppSettings.update_list(
-            settings,
-            "MIDDLEWARE",
-            ["basiclive.core.acl.middleware.TrustedAccessMiddleware"],
-            prepend=True,
-        )
-    AppSettings.update_list(
-        settings,
-        "MIDDLEWARE",
-        ["basiclive.core.lims.middleware.ProjectContextMiddleware"],
-    )
-    AppSettings.update_list(
-        settings,
-        "MIDDLEWARE",
-        ["basiclive.core.api.middleware.APIAuthenticationMiddleware"],
-        before="basiclive.core.lims.middleware.ProjectContextMiddleware",
-    )
-
-
 def configure(settings: dict[str, Any]) -> None:
     """
     Called from the bottom of Django settings.py. Runs a 3-phase configuration
@@ -143,9 +75,6 @@ def configure(settings: dict[str, Any]) -> None:
     # Phase 2: Apply base framework configuration from basiclive.utils.conf
     utils_conf.settings.configure(settings)
     configured: set[str] = {"basiclive.utils"}
-
-    # Transitional until #192
-    _apply_transitional_defaults(settings)
 
     # Phase 3: Fixed-point discovery across INSTALLED_APPS
     while True:

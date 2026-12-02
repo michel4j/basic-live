@@ -1,6 +1,16 @@
+from typing import Any
+
 from basiclive.utils.conf import AppSettings
 
-DEFAULTS = {
+OPTIONAL_APPS: dict[str, str] = {
+    "USE_ACL": "basiclive.core.acl",
+    "USE_CRM": "basiclive.core.crm",
+    "USE_SCHEDULE": "basiclive.core.schedule",
+    "USE_NOTEBOOKS": "basiclive.core.notebooks",
+    "USE_PUBLICATIONS": "basiclive.core.publications",
+}
+
+DEFAULTS: dict[str, Any] = {
     "APP_NAME": "BasicLIVE",
     "APP_VERSION": "0.0.0",
     "SUPPORT_EMAIL": "support@lightsource.ca",
@@ -21,4 +31,26 @@ DEFAULTS = {
     "PROJECT_PROVIDER": None,
 }
 
-settings = AppSettings("LIMS", DEFAULTS)
+
+class LimsSettings(AppSettings):
+    def update_settings(self, global_settings: dict[str, Any]) -> None:
+        self.set_defaults(
+            global_settings,
+            {
+                "AUTH_USER_MODEL": "lims.User",
+                "BASICLIVE_ICON_BACKEND": "basiclive.core.lims.icons.ThemifyBackend",
+            },
+        )
+        enabled_optional = [
+            app_name for toggle, app_name in OPTIONAL_APPS.items() if getattr(self, toggle)
+        ]
+        self.update_list(global_settings, "INSTALLED_APPS", enabled_optional)
+        self.update_list(
+            global_settings,
+            "MIDDLEWARE",
+            ["basiclive.core.lims.middleware.ProjectContextMiddleware"],
+        )
+        self.update_list(global_settings, "REPORTCRAFT_APPS", ["lims"])
+
+
+settings = LimsSettings("LIMS", DEFAULTS)
