@@ -205,12 +205,15 @@ class Directory(object):
         object_classes = ['top', 'person', 'organizationalPerson', 'inetOrgPerson', 'account', 'posixAccount', 'shadowAccount']
         if not u or not u.email:
             email = f'{info["uid"].value}@example.com'
+            first_name = info['gecos'].value.split()[0]
         else:
             email = u.email
+            first_name = u.first_name
         user_record = {
             'objectClass': [(ldap3.MODIFY_REPLACE, object_classes)],
             'cn': [(ldap3.MODIFY_REPLACE, [info['gecos'].value])],
             'sn': [(ldap3.MODIFY_REPLACE, [info['gecos'].value.split()[-1]])],
+            'givenName': [(ldap3.MODIFY_REPLACE, [first_name])],
             'mail': [(ldap3.MODIFY_REPLACE, [email])],
         }
         with Connection(self.server, user=self.admin_user, password=self.admin_secret, auto_bind=True) as connection:
