@@ -26,6 +26,11 @@ class LdapConfTests(SimpleTestCase):
         self.assertIs(ldap_settings.MANAGE_DIRECTORY, False)
         self.assertIs(ldap_settings.SEND_EMAILS, False)
         self.assertEqual(ldap_settings.ADMIN_UIDS, [2000])
+        self.assertEqual(ldap_settings.AUTH_URL, "ldap://ipa.demo1.freeipa.org:389")
+        self.assertEqual(
+            ldap_settings.AUTH_SEARCH_BASE,
+            "ou=People,dc=demo1,dc=freeipa,dc=org",
+        )
         self.assertEqual(ldap_settings.AUTH_OBJECT_CLASS, "posixAccount")
         self.assertEqual(ldap_settings.AUTH_USER_LOOKUP_FIELDS, ("username",))
         self.assertIs(ldap_settings.AUTH_USE_TLS, True)
@@ -122,6 +127,118 @@ class LdapConfTests(SimpleTestCase):
 
             with override_settings(BASICLIVE_LDAP={"BASE_DN": "dc=overridden,dc=org"}):
                 self.assertEqual(d._base_dn(), "dc=overridden,dc=org")
+
+
+class LdapConfigureTests(SimpleTestCase):
+    def test_configure_defaults_and_model_backend_seeding(self):
+        self.assertEqual(ldap_settings.aliases, ("BASICLIVE_AUTH_LDAP",))
+
+        gs = {}
+        ldap_settings.configure(gs)
+
+        self.assertEqual(gs["INSTALLED_APPS"], ["django_python3_ldap"])
+        self.assertEqual(
+            gs["AUTHENTICATION_BACKENDS"],
+            [
+                "django.contrib.auth.backends.ModelBackend",
+                "django_python3_ldap.auth.LDAPBackend",
+            ],
+        )
+        self.assertEqual(gs["LDAP_AUTH_URL"], "ldap://ipa.demo1.freeipa.org:389")
+        self.assertEqual(
+            gs["LDAP_AUTH_SEARCH_BASE"],
+            "ou=People,dc=demo1,dc=freeipa,dc=org",
+        )
+        self.assertEqual(gs["LDAP_AUTH_OBJECT_CLASS"], "posixAccount")
+        self.assertEqual(gs["LDAP_AUTH_USER_LOOKUP_FIELDS"], ("username",))
+        self.assertIs(gs["LDAP_AUTH_USE_TLS"], True)
+        self.assertEqual(
+            gs["LDAP_AUTH_CLEAN_USER_DATA"],
+            "basiclive.auth.ldap.utils.clean_user_data",
+        )
+        self.assertEqual(
+            gs["LDAP_AUTH_USER_FIELDS"],
+            {
+                "username": "uid",
+                "first_name": "givenName",
+                "last_name": "sn",
+                "email": "mail",
+            },
+        )
+
+    def test_configure_derives_auth_url_and_comma_fixed_search_base(self):
+        gs = {
+            "BASICLIVE_LDAP": {
+                "SERVER_URI": "ldap.facility.ca",
+                "USER_TABLE": "ou=Users",
+                "BASE_DN": "dc=facility,dc=ca",
+            }
+        }
+        ldap_settings.configure(gs)
+
+        self.assertEqual(gs["LDAP_AUTH_URL"], "ldap://ldap.facility.ca:389")
+        self.assertEqual(gs["LDAP_AUTH_SEARCH_BASE"], "ou=Users,dc=facility,dc=ca")
+
+    def test_configure_explicit_auth_url_and_search_base_in_namespace_win(self):
+        gs = {
+            "BASICLIVE_LDAP": {
+                "SERVER_URI": "ldap.facility.ca",
+                "USER_TABLE": "ou=Users",
+                "BASE_DN": "dc=facility,dc=ca",
+                "AUTH_URL": "ldaps://ldap.facility.ca:636",
+                "LDAP_AUTH_SEARCH_BASE": "ou=Staff,dc=facility,dc=ca",
+            }
+        }
+        ldap_settings.configure(gs)
+
+        self.assertEqual(gs["LDAP_AUTH_URL"], "ldaps://ldap.facility.ca:636")
+        self.assertEqual(gs["LDAP_AUTH_SEARCH_BASE"], "ou=Staff,dc=facility,dc=ca")
+
+    def test_configure_supports_basiclive_auth_ldap_alias(self):
+        gs = {
+            "BASICLIVE_AUTH_LDAP": {
+                "SERVER_URI": "alias-ldap.facility.ca",
+                "BASE_DN": "dc=alias,dc=ca",
+                "AUTH_USE_TLS": False,
+            }
+        }
+        ldap_settings.configure(gs)
+
+        self.assertEqual(gs["LDAP_AUTH_URL"], "ldap://alias-ldap.facility.ca:389")
+        self.assertEqual(gs["LDAP_AUTH_SEARCH_BASE"], "ou=People,dc=alias,dc=ca")
+        self.assertIs(gs["LDAP_AUTH_USE_TLS"], False)
+
+    def test_configure_explicit_top_level_overrides_win_and_merge_user_fields(self):
+        gs = {
+            "INSTALLED_APPS": ["django.contrib.auth"],
+            "AUTHENTICATION_BACKENDS": ["custom.Backend"],
+            "LDAP_AUTH_URL": "ldaps://direct.override:636",
+            "LDAP_AUTH_SEARCH_BASE": "ou=Direct,dc=example,dc=org",
+            "LDAP_AUTH_USE_TLS": False,
+            "LDAP_AUTH_USER_FIELDS": {"username": "sAMAccountName"},
+        }
+        ldap_settings.configure(gs)
+
+        self.assertEqual(
+            gs["INSTALLED_APPS"],
+            ["django.contrib.auth", "django_python3_ldap"],
+        )
+        self.assertEqual(
+            gs["AUTHENTICATION_BACKENDS"],
+            ["custom.Backend", "django_python3_ldap.auth.LDAPBackend"],
+        )
+        self.assertEqual(gs["LDAP_AUTH_URL"], "ldaps://direct.override:636")
+        self.assertEqual(gs["LDAP_AUTH_SEARCH_BASE"], "ou=Direct,dc=example,dc=org")
+        self.assertIs(gs["LDAP_AUTH_USE_TLS"], False)
+        self.assertEqual(
+            gs["LDAP_AUTH_USER_FIELDS"],
+            {
+                "username": "sAMAccountName",
+                "first_name": "givenName",
+                "last_name": "sn",
+                "email": "mail",
+            },
+        )
 
 
 class LdapAuthSignalsTests(TestCase):

@@ -228,9 +228,77 @@ class ConfigureTests(SimpleTestCase):
         self.assertIn("basiclive.auth.cas", settings["INSTALLED_APPS"])
         self.assertIn("facility_auth.oidc", settings["INSTALLED_APPS"])
         self.assertTrue(settings["OIDC_CONFIGURED"])
-        # Transitional auth backends remain wired until #193
+        self.assertIn("django_python3_ldap", settings["INSTALLED_APPS"])
+        self.assertIn("django_cas_ng", settings["INSTALLED_APPS"])
         self.assertIn("django_python3_ldap.auth.LDAPBackend", settings["AUTHENTICATION_BACKENDS"])
         self.assertIn("django_cas_ng.backends.CASBackend", settings["AUTHENTICATION_BACKENDS"])
+
+    def test_auth_providers_ldap_and_cas_end_to_end(self):
+        settings = self._get_base_settings()
+        settings["MIDDLEWARE"] = [
+            "django.middleware.security.SecurityMiddleware",
+            "django.contrib.sessions.middleware.SessionMiddleware",
+            "django.contrib.auth.middleware.AuthenticationMiddleware",
+            "django.contrib.messages.middleware.MessageMiddleware",
+        ]
+        del settings["AUTHENTICATION_BACKENDS"]
+        settings["BASICLIVE_AUTH_PROVIDERS"] = ["ldap", "cas"]
+        settings["BASICLIVE_LDAP"] = {
+            "SERVER_URI": "ldap.beamline.org",
+            "BASE_DN": "dc=beamline,dc=org",
+        }
+        settings["BASICLIVE_CAS"] = {
+            "SERVER_URL": "https://cas.beamline.org/",
+        }
+
+        with patch.dict(sys.modules, {"local.settings": None}):
+            configure(settings)
+
+        # Installed apps registered by Phase 2 + Phase 3
+        self.assertIn("basiclive.auth.ldap", settings["INSTALLED_APPS"])
+        self.assertIn("django_python3_ldap", settings["INSTALLED_APPS"])
+        self.assertIn("basiclive.auth.cas", settings["INSTALLED_APPS"])
+        self.assertIn("django_cas_ng", settings["INSTALLED_APPS"])
+
+        # CASMiddleware placed immediately after AuthenticationMiddleware
+        auth_idx = settings["MIDDLEWARE"].index(
+            "django.contrib.auth.middleware.AuthenticationMiddleware"
+        )
+        self.assertEqual(
+            settings["MIDDLEWARE"][auth_idx + 1],
+            "django_cas_ng.middleware.CASMiddleware",
+        )
+
+        # ModelBackend seeded + both auth backends added
+        self.assertEqual(
+            settings["AUTHENTICATION_BACKENDS"],
+            [
+                "django.contrib.auth.backends.ModelBackend",
+                "django_python3_ldap.auth.LDAPBackend",
+                "django_cas_ng.backends.CASBackend",
+            ],
+        )
+
+        # LDAP settings derived & defaulted
+        self.assertEqual(settings["LDAP_AUTH_URL"], "ldap://ldap.beamline.org:389")
+        self.assertEqual(
+            settings["LDAP_AUTH_SEARCH_BASE"],
+            "ou=People,dc=beamline,dc=org",
+        )
+        self.assertEqual(
+            settings["LDAP_AUTH_CLEAN_USER_DATA"],
+            "basiclive.auth.ldap.utils.clean_user_data",
+        )
+        self.assertEqual(settings["LDAP_AUTH_USER_FIELDS"]["username"], "uid")
+
+        # CAS settings applied
+        self.assertEqual(settings["CAS_SERVER_URL"], "https://cas.beamline.org/")
+        self.assertEqual(settings["CAS_SERVICE_DESCRIPTION"], "LIVE")
+        self.assertIs(settings["CAS_LOGOUT_COMPLETELY"], True)
+        self.assertIs(settings["CAS_CREATE_USER"], True)
+        self.assertEqual(settings["CAS_REDIRECT_URL"], "login")
+        self.assertEqual(settings["CAS_LOGIN_URL_NAME"], "login")
+        self.assertEqual(settings["CAS_LOGOUT_URL_NAME"], "logout")
 
     def test_discovery_of_appconfig_dotted_paths(self):
         class AlphaSettings(AppSettings):

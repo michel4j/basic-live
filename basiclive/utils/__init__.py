@@ -46,8 +46,8 @@ def _resolve_app_module(entry: str) -> str | None:
     return module_path.rpartition(".")[0] or module_path
 
 
-# Transitional until #192/#193: keep core and auth defaults working while
-# individual apps migrate their wiring into AppSettings.update_settings().
+# Transitional until #192: keep core defaults working while
+# individual core apps migrate their wiring into AppSettings.update_settings().
 def _apply_transitional_defaults(settings: dict[str, Any]) -> None:
     # Transitional until #192 (basiclive.core.{lims,api,acl,crm,schedule,notebooks,publications})
     AppSettings.set_defaults(
@@ -112,26 +112,6 @@ def _apply_transitional_defaults(settings: dict[str, Any]) -> None:
         before="basiclive.core.lims.middleware.ProjectContextMiddleware",
     )
 
-    # Transitional until #193 (basiclive.auth.{ldap,cas})
-    if "basiclive.auth.ldap" in installed:
-        AppSettings.update_list(
-            settings,
-            "AUTHENTICATION_BACKENDS",
-            ["django_python3_ldap.auth.LDAPBackend"],
-            default=["django.contrib.auth.backends.ModelBackend"],
-        )
-        AppSettings.set_defaults(
-            settings,
-            {"LDAP_AUTH_CLEAN_USER_DATA": "basiclive.auth.ldap.utils.clean_user_data"},
-        )
-    if "basiclive.auth.cas" in installed:
-        AppSettings.update_list(
-            settings,
-            "AUTHENTICATION_BACKENDS",
-            ["django_cas_ng.backends.CASBackend"],
-            default=["django.contrib.auth.backends.ModelBackend"],
-        )
-
 
 def configure(settings: dict[str, Any]) -> None:
     """
@@ -164,7 +144,7 @@ def configure(settings: dict[str, Any]) -> None:
     utils_conf.settings.configure(settings)
     configured: set[str] = {"basiclive.utils"}
 
-    # Transitional until #192/#193
+    # Transitional until #192
     _apply_transitional_defaults(settings)
 
     # Phase 3: Fixed-point discovery across INSTALLED_APPS

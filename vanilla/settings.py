@@ -126,26 +126,6 @@ MEDIA_URL = '/media/'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
 
-
-# LDAP Server Settings
-LDAP_BASE_DN = 'dc=demo1,dc=freeipa,dc=org'
-LDAP_SERVER_URI = 'ipa.demo1.freeipa.org'
-LDAP_MANAGER_DN = 'cn=Directory Manager'
-LDAP_MANAGER_SECRET = SECRET_KEY
-LDAP_USER_TABLE = 'ou=People'
-LDAP_USER_ROOT = '/home'
-LDAP_GROUP_TABLE = 'ou=Groups'
-LDAP_USER_SHELL = '/bin/bash'
-LDAP_SEND_EMAILS = False
-LDAP_ADMIN_UIDS = [2000]
-
-# LDAP Authentication Settings
-LDAP_AUTH_URL = f"ldap://{LDAP_SERVER_URI}:389"
-LDAP_AUTH_SEARCH_BASE = f"{LDAP_USER_TABLE}{LDAP_BASE_DN}"
-LDAP_AUTH_OBJECT_CLASS = "posixAccount"
-LDAP_AUTH_USER_LOOKUP_FIELDS = ("username",)
-LDAP_AUTH_USE_TLS = True
-
 BASICLIVE_LIMS = {
     'APP_NAME': 'VanillaLIVE',
 }

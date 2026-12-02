@@ -49,12 +49,7 @@ class AppSettings:
             default_namespace = upper_prefix
 
         resolved_namespace = namespace if namespace is not None else default_namespace
-
-        if not aliases and namespace is None and raw_prefix in ("LDAP", "CAS"):
-            # Backward-compatible fallback for auth apps until explicit aliases are passed
-            resolved_aliases: tuple[str, ...] = (f"BASICLIVE_AUTH_{raw_prefix}",)
-        else:
-            resolved_aliases = tuple(aliases)
+        resolved_aliases = tuple(aliases)
 
         object.__setattr__(self, "_prefix", raw_prefix)
         object.__setattr__(self, "_namespace", resolved_namespace)

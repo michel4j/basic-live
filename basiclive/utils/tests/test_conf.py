@@ -239,21 +239,18 @@ class AppSettingsNamespaceAndAliasesTests(SimpleTestCase):
         with override_settings(LEGACY_AUTH_1={"SERVER": "runtime-alias"}):
             self.assertEqual(conf.bind({}).SERVER, "default")
 
-    def test_backward_compatible_ldap_cas_aliases(self):
+    def test_no_implicit_aliases_for_ldap_or_cas(self):
         ldap_conf = AppSettings("LDAP", {"URL": "ldap://default"})
         cas_conf = AppSettings("CAS", {"URL": "https://default"})
-        self.assertEqual(ldap_conf.aliases, ("BASICLIVE_AUTH_LDAP",))
-        self.assertEqual(cas_conf.aliases, ("BASICLIVE_AUTH_CAS",))
-
-        self.assertEqual(ldap_conf.bind({"BASICLIVE_AUTH_LDAP": {"URL": "ldap://auth"}}).URL, "ldap://auth")
-        self.assertEqual(cas_conf.bind({"BASICLIVE_AUTH_CAS": {"URL": "https://auth"}}).URL, "https://auth")
-
-        # Explicit aliases override legacy fallback
-        custom_ldap = AppSettings("LDAP", {"URL": "ldap://default"}, aliases=("CUSTOM_LDAP",))
-        self.assertEqual(custom_ldap.aliases, ("CUSTOM_LDAP",))
+        self.assertEqual(ldap_conf.aliases, ())
+        self.assertEqual(cas_conf.aliases, ())
         self.assertEqual(
-            custom_ldap.bind({"BASICLIVE_AUTH_LDAP": {"URL": "ldap://ignored"}}).URL,
+            ldap_conf.bind({"BASICLIVE_AUTH_LDAP": {"URL": "ldap://ignored"}}).URL,
             "ldap://default",
+        )
+        self.assertEqual(
+            cas_conf.bind({"BASICLIVE_AUTH_CAS": {"URL": "https://ignored"}}).URL,
+            "https://default",
         )
 
 
