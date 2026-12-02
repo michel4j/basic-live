@@ -1,5 +1,7 @@
 # Simplified Django Instance Configuration via basiclive.utils.configure
 
+**Status**: Superseded by [ADR-0029](0029-per-app-django-configuration-via-appsettings-conf.md)
+
 BasicLIVE is distributed as a pluggable, reusable framework across light-source facility deployments (ADR-0001). Downstream instance applications (with `vanilla/settings.py` serving as the canonical reference implementation) previously maintained extensive framework boilerplate within their `settings.py`.
 
 We decided to introduce a centralized framework configuration entrypoint, `basiclive.utils.configure(settings: dict)`, invoked at the bottom of instance `settings.py` files via `configure(globals())`.
