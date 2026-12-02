@@ -253,6 +253,64 @@ class AppSettingsNamespaceAndAliasesTests(SimpleTestCase):
             "https://default",
         )
 
+    def test_is_overridden_runtime_bound_and_aliases(self):
+        conf = AppSettings(
+            "MYAUTH",
+            {"SERVER": "default", "TIMEOUT": 10, "MYAUTH_FLAG": False},
+            aliases=("LEGACY_AUTH_1", "LEGACY_AUTH_2"),
+        )
+
+        # Unset at runtime
+        self.assertFalse(conf.is_overridden("SERVER"))
+        self.assertFalse(conf.is_overridden("TIMEOUT"))
+        self.assertFalse(conf.is_overridden("UNKNOWN"))
+
+        # Runtime primary namespace: unprefixed, prefixed, explicit None, unknown
+        with override_settings(
+            BASICLIVE_MYAUTH={
+                "SERVER": None,
+                "MYAUTH_TIMEOUT": 20,
+                "FLAG": True,
+                "UNKNOWN": "ignored",
+            }
+        ):
+            self.assertTrue(conf.is_overridden("SERVER"))
+            self.assertTrue(conf.is_overridden("MYAUTH_SERVER"))
+            self.assertTrue(conf.is_overridden("TIMEOUT"))
+            self.assertTrue(conf.is_overridden("MYAUTH_TIMEOUT"))
+            self.assertTrue(conf.is_overridden("FLAG"))
+            self.assertFalse(conf.is_overridden("UNKNOWN"))
+
+        # Runtime alias fallback when primary absent or non-dict
+        with override_settings(
+            BASICLIVE_MYAUTH="not-a-dict",
+            LEGACY_AUTH_1=None,
+            LEGACY_AUTH_2={"SERVER": "alias2"},
+        ):
+            self.assertTrue(conf.is_overridden("SERVER"))
+            self.assertFalse(conf.is_overridden("TIMEOUT"))
+
+        # Bound: primary wins over alias and is isolated from django.conf.settings
+        with override_settings(BASICLIVE_MYAUTH={"TIMEOUT": 99}):
+            bound_primary = conf.bind({
+                "BASICLIVE_MYAUTH": {"SERVER": "bound"},
+                "LEGACY_AUTH_1": {"TIMEOUT": 30},
+            })
+            self.assertTrue(bound_primary.is_overridden("SERVER"))
+            self.assertFalse(bound_primary.is_overridden("TIMEOUT"))
+
+            # Bound alias fallback
+            bound_alias = conf.bind({
+                "LEGACY_AUTH_1": {"MYAUTH_TIMEOUT": 30},
+            })
+            self.assertFalse(bound_alias.is_overridden("SERVER"))
+            self.assertTrue(bound_alias.is_overridden("TIMEOUT"))
+            self.assertTrue(bound_alias.is_overridden("MYAUTH_TIMEOUT"))
+
+            # Bound empty mapping does not leak runtime settings
+            bound_empty = conf.bind({})
+            self.assertFalse(bound_empty.is_overridden("TIMEOUT"))
+
 
 class AppSettingsHelperTests(SimpleTestCase):
     def test_set_defaults_preserves_existing_including_none_and_deepcopies(self):

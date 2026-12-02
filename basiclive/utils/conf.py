@@ -176,16 +176,10 @@ class AppSettings:
 
         if prepend:
             current[0:0] = to_add
-        elif before is not None:
+        elif before is not None or after is not None:
+            anchor, offset = (before, 0) if before is not None else (after, 1)
             try:
-                idx = current.index(before)
-            except ValueError:
-                current.extend(to_add)
-            else:
-                current[idx:idx] = to_add
-        elif after is not None:
-            try:
-                idx = current.index(after) + 1
+                idx = current.index(anchor) + offset
             except ValueError:
                 current.extend(to_add)
             else:
@@ -197,6 +191,33 @@ class AppSettings:
         if self._source is not None:
             return self._source.get(name)
         return getattr(django_settings, name, None)
+
+    def _get_user_settings(self) -> dict[str, Any] | None:
+        user_settings = self._get_namespace(self._namespace)
+        if isinstance(user_settings, dict):
+            return user_settings
+        for alias in self._aliases:
+            candidate = self._get_namespace(alias)
+            if isinstance(candidate, dict):
+                return candidate
+        return None
+
+    def is_overridden(self, name: str) -> bool:
+        """
+        Return ``True`` if ``name`` (or its resolved default or prefixed key)
+        is explicitly present in the active user settings dictionary.
+        """
+        resolved_name = self._resolve_name(name)
+        if resolved_name is None:
+            return False
+        user_settings = self._get_user_settings()
+        if user_settings is None:
+            return False
+        return (
+            name in user_settings
+            or resolved_name in user_settings
+            or f"{self._prefix}_{resolved_name}" in user_settings
+        )
 
     def _resolve_name(self, name: str) -> str | None:
         if not isinstance(name, str):
@@ -221,21 +242,13 @@ class AppSettings:
         if resolved_name is None:
             raise AttributeError(f"Invalid setting '{name}' for '{self._namespace}'")
 
-        user_settings = self._get_namespace(self._namespace)
-        if not isinstance(user_settings, dict):
-            for alias in self._aliases:
-                candidate = self._get_namespace(alias)
-                if isinstance(candidate, dict):
-                    user_settings = candidate
-                    break
-
-        if isinstance(user_settings, dict):
+        user_settings = self._get_user_settings()
+        if user_settings is not None:
             if name in user_settings:
                 return user_settings[name]
             if resolved_name in user_settings:
                 return user_settings[resolved_name]
-            prefix_tag = f"{self._prefix}_"
-            prefixed = f"{prefix_tag}{resolved_name}"
+            prefixed = f"{self._prefix}_{resolved_name}"
             if prefixed in user_settings:
                 return user_settings[prefixed]
 

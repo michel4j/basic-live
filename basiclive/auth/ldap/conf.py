@@ -34,19 +34,6 @@ DEFAULTS: dict[str, Any] = {
 class LdapSettings(AppSettings):
     """LDAP authentication and directory management settings."""
 
-    def _is_explicitly_set(self, name: str) -> bool:
-        user_settings = self._get_namespace(self._namespace)
-        if not isinstance(user_settings, dict):
-            for alias in self._aliases:
-                candidate = self._get_namespace(alias)
-                if isinstance(candidate, dict):
-                    user_settings = candidate
-                    break
-        if not isinstance(user_settings, dict):
-            return False
-        prefixed = f"{self._prefix}_{name}"
-        return name in user_settings or prefixed in user_settings
-
     def update_settings(self, global_settings: dict[str, Any]) -> None:
         self.update_list(global_settings, "INSTALLED_APPS", ["django_python3_ldap"])
         self.update_list(
@@ -58,12 +45,12 @@ class LdapSettings(AppSettings):
 
         auth_url = (
             self.AUTH_URL
-            if self._is_explicitly_set("AUTH_URL")
+            if self.is_overridden("AUTH_URL")
             else f"ldap://{self.SERVER_URI}:389"
         )
         search_base = (
             self.AUTH_SEARCH_BASE
-            if self._is_explicitly_set("AUTH_SEARCH_BASE")
+            if self.is_overridden("AUTH_SEARCH_BASE")
             else f"{self.USER_TABLE},{self.BASE_DN}"
         )
 
