@@ -7,6 +7,11 @@
     </a>
     {% endif %}
 {% endfor %}
+
+{% for data in sample.datasets.all %}
+    {% include 'lims/data/frames.html' with object=data %}
+{% endfor %}
+
 {% for data in sample.orphaned_datasets %}
     {% if not select_session or select_session == data.session %}
     <a data-modal-url="{% url 'data-detail' data.pk %}" class="d-inline-block p-1">

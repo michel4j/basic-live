@@ -1796,6 +1796,10 @@ class Data(ActiveStatusMixin):
     def download_url(self):
         return f"{self.url}/{self.name}.tar.gz"
 
+    def reference_url(self):
+        number = 1 if not self.frames else self.frames[0]
+        return f"{self.url}/{self.file_name.format(number)}"
+
     def frame_sets(self):
         if isinstance(self.frames, list):
             val_str = ",".join([
