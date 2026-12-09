@@ -303,10 +303,12 @@ class ConfigureTests(SimpleTestCase):
 
         # CAS settings applied
         self.assertEqual(settings["CAS_SERVER_URL"], "https://cas.beamline.org/")
+        self.assertEqual(settings["CAS_VERSION"], 3)
         self.assertEqual(settings["CAS_SERVICE_DESCRIPTION"], "LIVE")
         self.assertIs(settings["CAS_LOGOUT_COMPLETELY"], True)
+        self.assertIs(settings["CAS_VERIFY_SSL_CERTIFICATE"], True)
         self.assertIs(settings["CAS_CREATE_USER"], True)
-        self.assertEqual(settings["CAS_REDIRECT_URL"], "login")
+        self.assertEqual(settings["CAS_REDIRECT_URL"], "/")
         self.assertEqual(settings["CAS_LOGIN_URL_NAME"], "login")
         self.assertEqual(settings["CAS_LOGOUT_URL_NAME"], "logout")
 
@@ -572,3 +574,18 @@ class ConfigureTests(SimpleTestCase):
             "basiclive.core.publications",
         ):
             self.assertIn(app, settings["INSTALLED_APPS"])
+
+    def test_configure_login_and_logout_url_defaults_and_overrides(self):
+        settings = self._get_base_settings()
+        with patch.dict(sys.modules, {"local.settings": None}):
+            configure(settings)
+        self.assertEqual(settings["LOGIN_URL"], "login")
+        self.assertEqual(settings["LOGOUT_URL"], "logout")
+
+        custom = self._get_base_settings()
+        custom["LOGIN_URL"] = "/custom/login/"
+        custom["LOGOUT_URL"] = "/custom/logout/"
+        with patch.dict(sys.modules, {"local.settings": None}):
+            configure(custom)
+        self.assertEqual(custom["LOGIN_URL"], "/custom/login/")
+        self.assertEqual(custom["LOGOUT_URL"], "/custom/logout/")

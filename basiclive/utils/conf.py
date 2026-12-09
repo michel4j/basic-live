@@ -363,12 +363,17 @@ SECURE_CSP: dict[str, list[Any]] = {
 }
 
 
+def resolve_auth_provider(provider: str) -> str:
+    """Resolve an auth provider shorthand (e.g. 'cas') or dotted path to an app path."""
+    return provider if "." in provider else f"basiclive.auth.{provider}"
+
+
 class UtilsSettings(AppSettings):
     """Framework-level BasicLIVE settings and Phase 2 base registration."""
 
     def update_settings(self, global_settings: dict[str, Any]) -> None:
         auth_apps = [
-            provider if "." in provider else f"basiclive.auth.{provider}"
+            resolve_auth_provider(provider)
             for provider in global_settings.get("BASICLIVE_AUTH_PROVIDERS") or ()
         ]
         self.update_list(global_settings, "INSTALLED_APPS", [*BASE_APPS, *auth_apps])
@@ -376,6 +381,8 @@ class UtilsSettings(AppSettings):
         defaults: dict[str, Any] = {
             "CRISPY_ALLOWED_TEMPLATE_PACKS": "bootstrap5",
             "CRISPY_TEMPLATE_PACK": "bootstrap5",
+            "LOGIN_URL": "login",
+            "LOGOUT_URL": "logout",
         }
         base_dir = global_settings.get("BASE_DIR")
         if base_dir is not None:
