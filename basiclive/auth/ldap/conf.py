@@ -30,7 +30,6 @@ DEFAULTS: dict[str, Any] = {
     "AUTH_CLEAN_USER_DATA": "basiclive.auth.ldap.utils.clean_user_data",
 }
 
-
 class LdapSettings(AppSettings):
     """LDAP authentication and directory management settings."""
 
@@ -46,7 +45,7 @@ class LdapSettings(AppSettings):
         auth_url = (
             self.AUTH_URL
             if self.is_overridden("AUTH_URL")
-            else f"ldap://{self.SERVER_URI}:389"
+            else self.SERVER_URI
         )
         search_base = (
             self.AUTH_SEARCH_BASE

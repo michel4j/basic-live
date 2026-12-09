@@ -14,7 +14,7 @@ User = get_user_model()
 class LdapConfTests(SimpleTestCase):
     def test_default_settings(self):
         self.assertEqual(ldap_settings.BASE_DN, "dc=demo1,dc=freeipa,dc=org")
-        self.assertEqual(ldap_settings.SERVER_URI, "ipa.demo1.freeipa.org")
+        self.assertEqual(ldap_settings.SERVER_URI, "ldap://ipa.demo1.freeipa.org:389")
         self.assertIsNone(ldap_settings.MANAGER_DN)
         self.assertIsNone(ldap_settings.MANAGER_SECRET)
         self.assertEqual(ldap_settings.USER_TABLE, "ou=People")
@@ -45,8 +45,8 @@ class LdapConfTests(SimpleTestCase):
         self.assertEqual(ldap_settings.MANAGE_DIRECTORY, False)
         self.assertEqual(ldap_settings.LDAP_MANAGE_DIRECTORY, False)
 
-        self.assertEqual(ldap_settings.SERVER_URI, "ipa.demo1.freeipa.org")
-        self.assertEqual(ldap_settings.LDAP_SERVER_URI, "ipa.demo1.freeipa.org")
+        self.assertEqual(ldap_settings.SERVER_URI, "ldap://ipa.demo1.freeipa.org:389")
+        self.assertEqual(ldap_settings.LDAP_SERVER_URI, "ldap://ipa.demo1.freeipa.org:389")
 
         self.assertEqual(ldap_settings.BASE_DN, "dc=demo1,dc=freeipa,dc=org")
         self.assertEqual(ldap_settings.LDAP_BASE_DN, "dc=demo1,dc=freeipa,dc=org")
