@@ -254,7 +254,7 @@ class ConfigureTests(SimpleTestCase):
         del settings["AUTHENTICATION_BACKENDS"]
         settings["BASICLIVE_AUTH_PROVIDERS"] = ["ldap", "cas"]
         settings["BASICLIVE_LDAP"] = {
-            "SERVER_URI": "ldap.beamline.org",
+            "SERVER_URI": "ldap://ldap.beamline.org:389",
             "BASE_DN": "dc=beamline,dc=org",
         }
         settings["BASICLIVE_CAS"] = {

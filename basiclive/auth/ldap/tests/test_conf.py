@@ -55,35 +55,35 @@ class LdapConfTests(SimpleTestCase):
         with override_settings(
             BASICLIVE_LDAP={
                 "MANAGE_DIRECTORY": True,
-                "SERVER_URI": "custom-ldap.facility.ca",
+                "SERVER_URI": "ldap://custom-ldap.facility.ca:389",
                 "BASE_DN": "dc=facility,dc=ca",
             }
         ):
             self.assertIs(ldap_settings.MANAGE_DIRECTORY, True)
             self.assertIs(ldap_settings.LDAP_MANAGE_DIRECTORY, True)
-            self.assertEqual(ldap_settings.SERVER_URI, "custom-ldap.facility.ca")
-            self.assertEqual(ldap_settings.LDAP_SERVER_URI, "custom-ldap.facility.ca")
+            self.assertEqual(ldap_settings.SERVER_URI, "ldap://custom-ldap.facility.ca:389")
+            self.assertEqual(ldap_settings.LDAP_SERVER_URI, "ldap://custom-ldap.facility.ca:389")
             self.assertEqual(ldap_settings.BASE_DN, "dc=facility,dc=ca")
 
         # Restored
         self.assertIs(ldap_settings.MANAGE_DIRECTORY, False)
-        self.assertEqual(ldap_settings.SERVER_URI, "ipa.demo1.freeipa.org")
+        self.assertEqual(ldap_settings.SERVER_URI, "ldap://ipa.demo1.freeipa.org:389")
 
     def test_override_via_basiclive_ldap_prefixed_keys(self):
         with override_settings(
             BASICLIVE_LDAP={
                 "LDAP_MANAGE_DIRECTORY": True,
-                "LDAP_SERVER_URI": "prefixed-ldap.facility.ca",
+                "LDAP_SERVER_URI": "ldap://prefixed-ldap.facility.ca:389",
             }
         ):
             self.assertIs(ldap_settings.MANAGE_DIRECTORY, True)
             self.assertIs(ldap_settings.LDAP_MANAGE_DIRECTORY, True)
-            self.assertEqual(ldap_settings.SERVER_URI, "prefixed-ldap.facility.ca")
-            self.assertEqual(ldap_settings.LDAP_SERVER_URI, "prefixed-ldap.facility.ca")
+            self.assertEqual(ldap_settings.SERVER_URI, "ldap://prefixed-ldap.facility.ca:389")
+            self.assertEqual(ldap_settings.LDAP_SERVER_URI, "ldap://prefixed-ldap.facility.ca:389")
 
         # Restored
         self.assertIs(ldap_settings.MANAGE_DIRECTORY, False)
-        self.assertEqual(ldap_settings.SERVER_URI, "ipa.demo1.freeipa.org")
+        self.assertEqual(ldap_settings.SERVER_URI, "ldap://ipa.demo1.freeipa.org:389")
 
     def test_override_via_fallback_namespace(self):
         with override_settings(BASICLIVE_AUTH_LDAP={"MANAGE_DIRECTORY": True}):
@@ -169,7 +169,7 @@ class LdapConfigureTests(SimpleTestCase):
     def test_configure_derives_auth_url_and_comma_fixed_search_base(self):
         gs = {
             "BASICLIVE_LDAP": {
-                "SERVER_URI": "ldap.facility.ca",
+                "SERVER_URI": "ldap://ldap.facility.ca:389",
                 "USER_TABLE": "ou=Users",
                 "BASE_DN": "dc=facility,dc=ca",
             }
@@ -182,7 +182,7 @@ class LdapConfigureTests(SimpleTestCase):
     def test_configure_explicit_auth_url_and_search_base_in_namespace_win(self):
         gs = {
             "BASICLIVE_LDAP": {
-                "SERVER_URI": "ldap.facility.ca",
+                "SERVER_URI": "ldap://ldap.facility.ca:389",
                 "USER_TABLE": "ou=Users",
                 "BASE_DN": "dc=facility,dc=ca",
                 "AUTH_URL": "ldaps://ldap.facility.ca:636",
@@ -197,7 +197,7 @@ class LdapConfigureTests(SimpleTestCase):
     def test_configure_supports_basiclive_auth_ldap_alias(self):
         gs = {
             "BASICLIVE_AUTH_LDAP": {
-                "SERVER_URI": "alias-ldap.facility.ca",
+                "SERVER_URI": "ldap://alias-ldap.facility.ca:389",
                 "BASE_DN": "dc=alias,dc=ca",
                 "AUTH_USE_TLS": False,
             }
