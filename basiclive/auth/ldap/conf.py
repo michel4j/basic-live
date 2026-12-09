@@ -4,7 +4,7 @@ from basiclive.utils.conf import AppSettings
 
 DEFAULTS: dict[str, Any] = {
     "BASE_DN": "dc=demo1,dc=freeipa,dc=org",
-    "SERVER_URI": "ipa.demo1.freeipa.org",
+    "SERVER_URI": "ldap://ipa.demo1.freeipa.org:389",
     "MANAGER_DN": None,
     "MANAGER_SECRET": None,
     "USER_TABLE": "ou=People",
