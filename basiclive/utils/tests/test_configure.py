@@ -303,10 +303,12 @@ class ConfigureTests(SimpleTestCase):
 
         # CAS settings applied
         self.assertEqual(settings["CAS_SERVER_URL"], "https://cas.beamline.org/")
+        self.assertEqual(settings["CAS_VERSION"], 3)
         self.assertEqual(settings["CAS_SERVICE_DESCRIPTION"], "LIVE")
         self.assertIs(settings["CAS_LOGOUT_COMPLETELY"], True)
+        self.assertIs(settings["CAS_VERIFY_SSL_CERTIFICATE"], True)
         self.assertIs(settings["CAS_CREATE_USER"], True)
-        self.assertEqual(settings["CAS_REDIRECT_URL"], "login")
+        self.assertEqual(settings["CAS_REDIRECT_URL"], "/")
         self.assertEqual(settings["CAS_LOGIN_URL_NAME"], "login")
         self.assertEqual(settings["CAS_LOGOUT_URL_NAME"], "logout")
 

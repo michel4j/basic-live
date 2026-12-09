@@ -8,12 +8,23 @@ from basiclive.auth.cas.conf import settings as cas_settings
 class CasConfTests(SimpleTestCase):
     def test_default_settings(self):
         self.assertEqual(cas_settings.SERVER_URL, "https://cas-test.clsi.ca/")
+        self.assertEqual(cas_settings.VERSION, 3)
         self.assertEqual(cas_settings.SERVICE_DESCRIPTION, "LIVE")
         self.assertIs(cas_settings.LOGOUT_COMPLETELY, True)
+        self.assertIs(cas_settings.VERIFY_SSL_CERTIFICATE, True)
         self.assertIs(cas_settings.CREATE_USER, True)
-        self.assertEqual(cas_settings.REDIRECT_URL, "login")
+        self.assertEqual(cas_settings.REDIRECT_URL, "/")
+        self.assertEqual(cas_settings.ADMIN_PREFIX, "/admin/")
+        self.assertIs(cas_settings.ADMIN_REDIRECT, True)
+        self.assertIs(cas_settings.CHECK_NEXT, True)
+        self.assertIs(cas_settings.STORE_NEXT, True)
+        self.assertIs(cas_settings.FORCE_SSL_SERVICE, False)
         self.assertEqual(cas_settings.LOGIN_URL_NAME, "login")
         self.assertEqual(cas_settings.LOGOUT_URL_NAME, "logout")
+        self.assertEqual(
+            cas_settings.RENAME_ATTRIBUTES,
+            {"cn": "first_name", "sn": "last_name", "mail": "email"},
+        )
 
     def test_prefixed_and_unprefixed_attribute_access(self):
         self.assertEqual(cas_settings.SERVER_URL, "https://cas-test.clsi.ca/")
@@ -77,12 +88,24 @@ class CasConfigureTests(SimpleTestCase):
             ],
         )
         self.assertEqual(gs["CAS_SERVER_URL"], "https://cas-test.clsi.ca/")
+        self.assertEqual(gs["CAS_VERSION"], 3)
         self.assertEqual(gs["CAS_SERVICE_DESCRIPTION"], "LIVE")
         self.assertIs(gs["CAS_LOGOUT_COMPLETELY"], True)
+        self.assertIs(gs["CAS_VERIFY_SSL_CERTIFICATE"], True)
         self.assertIs(gs["CAS_CREATE_USER"], True)
-        self.assertEqual(gs["CAS_REDIRECT_URL"], "login")
+        self.assertEqual(gs["CAS_ADMIN_PREFIX"], "/admin/")
+        self.assertIs(gs["CAS_CHECK_NEXT"], True)
+        self.assertIs(gs["CAS_FORCE_SSL_SERVICE_URL"], False)
+        self.assertIs(gs["CAS_STORE_NEXT"], True)
+        self.assertEqual(gs["CAS_REDIRECT_URL"], "/")
+        self.assertIs(gs["CAS_ADMIN_REDIRECT"], True)
         self.assertEqual(gs["CAS_LOGIN_URL_NAME"], "login")
         self.assertEqual(gs["CAS_LOGOUT_URL_NAME"], "logout")
+        self.assertEqual(gs["CAS_EXTRA_LOGIN_PARAMS"], {"renew": True})
+        self.assertEqual(gs["CAS_USERNAME_ATTRIBUTE"], "cas:user")
+        self.assertIs(gs["CAS_RENEW"], True)
+        self.assertIsNone(gs["CAS_PROXY_CALLBACK"])
+        self.assertIsNone(gs["CAS_SESSION_FACTORY"])
 
     def test_configure_middleware_fallback_when_auth_middleware_absent(self):
         gs = {
