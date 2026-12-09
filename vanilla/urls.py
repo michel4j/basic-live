@@ -19,7 +19,6 @@ from django.conf import settings
 from django.conf.urls import include
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.contrib.auth.views import LoginView, LogoutView
 from django.contrib.staticfiles.urls import staticfiles_urlpatterns
 from django.urls import path
 
@@ -32,9 +31,7 @@ urlpatterns = [
     path('users/',  include('basiclive.core.lims.urls')),
     path('crm/', include('basiclive.core.crm.urls')),
     path('files/<str:section>/<path:path>', ProxyView.as_view(), name='files-proxy'),
-    # path('accounts/', include('allauth.urls')),
-    path('accounts/login/',  LoginView.as_view(template_name='lims/login.html'), name="login"),
-    path('accounts/logout/', LogoutView.as_view(), name="logout"),
+    path('accounts/', include('basiclive.auth.urls')),
     path('api/v2/', include('basiclive.core.api.urls')),
     path('api/v3/', include('basiclive.core.api.urls')),
     path('api/', include('basiclive.core.api.urls')),
