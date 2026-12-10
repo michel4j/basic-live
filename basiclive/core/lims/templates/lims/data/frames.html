@@ -1,13 +1,22 @@
-<div class="card mb-3" style="max-width: 512px;">
+{% load bl_badges %}
+
+<div class="card mb-3 bg-cat-0">
   <div class="row g-0">
-    <div class="col-md-4">
-      <img src='{% url "files-proxy" section="thumbnail" path=object.reference_url %}' class="img-fluid rounded-start" alt="Dataset Image">
+    <div class="col-auto">
+      <a data-modal-url="{% url 'data-detail' data.pk %}" class="d-inline-block p-1">
+        <img src='{% url "files-proxy" section="thumbnail" path=data.reference_url %}' class="data-thumbnail img-fluid rounded-start">
+      </a>
     </div>
-    <div class="col-md-8">
+    <div class="col">
       <div class="card-body">
-        <h5 class="card-title">Card title</h5>
-        <p class="card-text">This is a wider card with supporting text below as a natural lead-in to additional content. This content is a little bit longer.</p>
-        <p class="card-text"><small class="text-body-secondary">Last updated 3 mins ago</small></p>
+          <table class="table table-sm text-condensed small">
+              <tr><th>Type</th><td>{{ data.kind }}</td></tr>
+              <tr><th>Name</th><td>{{ data.name }}</td></tr>
+              <tr><th>Sample</th><td>{{ data.group }} / {{ data.sample }}</td></tr>
+              <tr><th>Beamline</th><td>{{ data.beamline }} / {{ data.energy }} keV</td></tr>
+              <tr><th>Beam</th><td>{{ data.exposure_time }}s / {{ data.beam_size|floatformat:0 }} &mu;m</td></tr>
+              <tr><th>Frames</th><td>{{ data.num_frames }}</td></tr>
+          </table>
       </div>
     </div>
   </div>

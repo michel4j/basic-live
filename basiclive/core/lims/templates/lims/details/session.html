@@ -75,25 +75,30 @@
 
 {% block page-content %}
 <div class="row">
-    <div class="col-12">
-        {% for group in object.groups %}
-            <h4>
-                <a href="{% url 'group-detail' group.pk %}"><strong>{{ group.name }}</strong></a>
-            </h4>
-            {% include "lims/details/group-samples.html" with samples=group.samples.all %}
-            <hr />
+
+        {% for data in object.datasets.all %}
+                <div class="col-12 col-md-6 col-lg-4 col-xl-3 g-1">
+            {% include "lims/data/frames.html" %}
+                </div>
         {% endfor %}
-        {% with session.orphans as orphans %}
-            {% if orphans %}
-            <h4>
-                <strong>Orphaned Data/Reports</strong> |
-                <span class="text-muted text-thin">
-                    No associated sample
-                </span>
-            </h4>
-            {% include "lims/details/group-samples.html" with samples=orphans %}
-            {% endif %}
-        {% endwith %}
-    </div>
+
+{#        {% for group in object.groups %}#}
+{#            <h4>#}
+{#                <a href="{% url 'group-detail' group.pk %}"><strong>{{ group.name }}</strong></a>#}
+{#            </h4>#}
+{#            {% include "lims/details/group-samples.html" with samples=group.samples.all %}#}
+{#            <hr />#}
+{#        {% endfor %}#}
+{#        {% with session.orphans as orphans %}#}
+{#            {% if orphans %}#}
+{#            <h4>#}
+{#                <strong>Orphaned Data/Reports</strong> |#}
+{#                <span class="text-muted text-thin">#}
+{#                    No associated sample#}
+{#                </span>#}
+{#            </h4>#}
+{#            {% include "lims/details/group-samples.html" with samples=orphans %}#}
+{#            {% endif %}#}
+{#        {% endwith %}#}
 </div>
 {% endblock %}

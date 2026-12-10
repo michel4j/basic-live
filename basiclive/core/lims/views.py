@@ -1372,7 +1372,6 @@ def stream_httpx_response(client, response, chunk_size=8192):
 class ProxyView(View):
     def get(self, request, *args, **kwargs):
         remote_url = settings.DOWNLOAD_PROXY_URL + request.path
-        print(remote_url)
         if kwargs.get('section') == 'archive':
             return fetch_archive(request, remote_url)
         client = httpx2.Client()

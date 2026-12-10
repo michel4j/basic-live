@@ -557,18 +557,34 @@ p {
 }
 
 .data-thumbnail {
-  max-height: 150px;
+  position: relative;
+  display: inline-block;
+  text-align: center;
+  max-height: 180px;
+  height: 180px;
+  aspect-ratio: 1.0;
   background-size: contain;
+  background-image: url("../img/frame-pending.png");
   background-repeat: no-repeat;
 
-  img {
-    max-height: 140px;
-    float: left;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-size: contain;
+    background-image: url("../img/frame-missing.png");
+    background-repeat: no-repeat;
+    border: 1px solid var(--bs-border-color-translucent);
+    border-radius: inherit;
   }
-
-  .alert {
-    margin-bottom: 0;
-    padding: 5px;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 0.75rem;
+    word-break: break-word;
   }
 }
 
